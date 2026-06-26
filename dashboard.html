@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMI & Calorie Tracker — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50:'#f0f9ff',100:'#e0f2fe',200:'#bae6fd',300:'#7dd3fc',400:'#38bdf8',500:'#0ea5e9',600:'#0284c7',700:'#0369a1',800:'#075985',900:'#0c4a6e' },
+            accent: { 50:'#fdf4ff',100:'#fae8ff',200:'#f5d0fe',300:'#f0abfc',400:'#e879f9',500:'#d946ef',600:'#c026d3',700:'#a21caf',800:'#86198f',900:'#701a75' },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .ring-container { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+    .ring-text { position: absolute; text-align: center; }
+    .tab-active { border-bottom: 3px solid #0ea5e9; color: #0ea5e9; font-weight: 600; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen">
+
+  <!-- ═══════════════════ NAVBAR ═══════════════════ -->
+  <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-gradient-to-br from-brand-500 to-accent-500 rounded-lg flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <span class="text-lg font-bold text-gray-900 hidden sm:block">BMI & Calorie Tracker</span>
+        </div>
+        <div id="nav-user-info" class="hidden flex items-center gap-3">
+          <span id="nav-email" class="text-sm text-gray-500 hidden md:block"></span>
+          <button id="btn-logout" class="text-sm text-gray-500 hover:text-red-600 transition">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════ AUTH PANELS ═══════════════════ -->
+  <div id="auth-section" class="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md">
+
+      <!-- Login Card -->
+      <div id="login-card" class="bg-white rounded-2xl shadow-lg p-8">
+        <h2 class="text-2xl font-bold text-center text-gray-900 mb-1">Welcome Back</h2>
+        <p class="text-sm text-gray-500 text-center mb-6">Sign in to your account</p>
+        <form id="login-form" class="space-y-4" novalidate>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input id="login-email" type="email" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="you@example.com" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input id="login-password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="••••••••" />
+          </div>
+          <div id="login-msg" class="text-sm hidden"></div>
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-lg transition">Sign In</button>
+        </form>
+        <div class="mt-6 relative">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+          <div class="relative flex justify-center text-sm"><span class="px-3 bg-white text-gray-500">or continue with</span></div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <button id="btn-login-google" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+            <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Google
+          </button>
+          <button id="btn-login-phone" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            Phone
+          </button>
+        </div>
+        <p class="text-center text-sm text-gray-500 mt-6">
+          Don't have an account? <button id="show-register" type="button" class="text-brand-600 hover:text-brand-700 font-medium">Register</button>
+        </p>
+      </div>
+
+      <!-- Register Card -->
+      <div id="register-card" class="bg-white rounded-2xl shadow-lg p-8 hidden">
+        <h2 class="text-2xl font-bold text-center text-gray-900 mb-1">Create Account</h2>
+        <p class="text-sm text-gray-500 text-center mb-6">Set up your profile to get started</p>
+        <form id="register-form" class="space-y-4" novalidate>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input id="reg-email" type="email" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="you@example.com" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input id="reg-password" type="password" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="••••••••" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+              <input id="reg-age" type="number" min="1" max="120" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="25" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+              <select id="reg-gender" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-white">
+                <option value="">Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Height (cm)</label>
+              <input id="reg-height" type="number" min="50" max="280" step="0.1" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="175" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Weight (kg)</label>
+              <input id="reg-weight" type="number" min="20" max="400" step="0.1" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="70" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Activity Level</label>
+            <select id="reg-activity" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition bg-white">
+              <option value="">Select</option>
+              <option value="sedentary">Sedentary</option>
+              <option value="light">Lightly Active</option>
+              <option value="moderate">Moderately Active</option>
+              <option value="active">Very Active</option>
+              <option value="very_active">Extra Active</option>
+            </select>
+          </div>
+          <div id="reg-msg" class="text-sm hidden"></div>
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-lg transition">Create Account</button>
+        </form>
+        <div class="mt-6 relative">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+          <div class="relative flex justify-center text-sm"><span class="px-3 bg-white text-gray-500">or continue with</span></div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <button id="btn-reg-google" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+            <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Google
+          </button>
+          <button id="btn-reg-phone" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            Phone
+          </button>
+        </div>
+        <p class="text-center text-sm text-gray-500 mt-6">
+          Already have an account? <button id="show-login" type="button" class="text-brand-600 hover:text-brand-700 font-medium">Sign In</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ MAIN DASHBOARD ═══════════════════ -->
+  <div id="dashboard-section" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- Tab Navigation -->
+    <div class="flex border-b border-gray-200 mb-8 overflow-x-auto">
+      <button data-tab="metrics" class="tab-btn px-5 py-3 text-sm whitespace-nowrap hover:text-brand-600 transition tab-active">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          Progress
+        </span>
+      </button>
+      <button data-tab="history" class="tab-btn px-5 py-3 text-sm whitespace-nowrap hover:text-brand-600 transition text-gray-500">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          30-Day Chart
+        </span>
+      </button>
+      <button data-tab="profile" class="tab-btn px-5 py-3 text-sm whitespace-nowrap hover:text-brand-600 transition text-gray-500">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Profile
+        </span>
+      </button>
+    </div>
+
+    <!-- ─── Tab: Progress Metrics ─── -->
+    <div id="tab-metrics" class="tab-panel">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- BMI Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-8 h-8 bg-brand-100 rounded-lg flex items-center justify-center">
+              <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+            </div>
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide">Current BMI</h3>
+          </div>
+          <div class="flex items-end gap-3">
+            <span id="bmi-value" class="text-6xl font-extrabold text-gray-900 leading-none">--</span>
+            <span id="bmi-class" class="text-lg font-medium text-gray-400 mb-2">No data</span>
+          </div>
+          <div class="mt-4 flex gap-1.5">
+            <span class="px-2 py-0.5 text-xs rounded bg-green-100 text-green-700 font-medium">Under: 18.5</span>
+            <span class="px-2 py-0.5 text-xs rounded bg-blue-100 text-blue-700 font-medium">Normal: 18.5–24.9</span>
+            <span class="px-2 py-0.5 text-xs rounded bg-yellow-100 text-yellow-700 font-medium">Over: 25–29.9</span>
+            <span class="px-2 py-0.5 text-xs rounded bg-red-100 text-red-700 font-medium">Obese: 30+</span>
+          </div>
+        </div>
+
+        <!-- Calories Ring Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-8 h-8 bg-accent-100 rounded-lg flex items-center justify-center">
+              <svg class="w-4 h-4 text-accent-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/></svg>
+            </div>
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide">Daily Calories</h3>
+          </div>
+          <div class="flex items-center justify-center">
+            <div class="ring-container">
+              <canvas id="calorieRing" width="200" height="200"></canvas>
+              <div class="ring-text">
+                <div id="cal-eaten" class="text-3xl font-extrabold text-gray-900">0</div>
+                <div class="text-xs text-gray-400 font-medium">of <span id="cal-budget">--</span> kcal</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 text-center">
+            <span id="cal-remaining" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              -- kcal remaining
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Row -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 text-center">
+          <div class="text-xs text-gray-400 font-medium uppercase mb-1">Protein</div>
+          <div id="stat-protein" class="text-2xl font-bold text-gray-900">--g</div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 text-center">
+          <div class="text-xs text-gray-400 font-medium uppercase mb-1">Carbs</div>
+          <div id="stat-carbs" class="text-2xl font-bold text-gray-900">--g</div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 text-center">
+          <div class="text-xs text-gray-400 font-medium uppercase mb-1">Fat</div>
+          <div id="stat-fat" class="text-2xl font-bold text-gray-900">--g</div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 text-center">
+          <div class="text-xs text-gray-400 font-medium uppercase mb-1">Logs Today</div>
+          <div id="stat-logs" class="text-2xl font-bold text-gray-900">0</div>
+        </div>
+      </div>
+
+      <!-- Add Meal Card -->
+      <div class="mt-6 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h3 class="text-lg font-bold text-gray-900 mb-1">Add Meal</h3>
+        <p class="text-sm text-gray-500 mb-5">Scan a barcode, upload a food photo, or type manually to auto-fill nutrition data.</p>
+
+        <!-- Input triggers -->
+        <div class="flex flex-col sm:flex-row gap-3 mb-5">
+          <button type="button" id="btn-scan-barcode" class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700">
+            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4h2v-4zM6 19v-3m12-10V6a2 2 0 00-2-2H8a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2z"/></svg>
+            Scan Barcode
+          </button>
+          <label class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition text-sm font-medium text-gray-700 cursor-pointer">
+            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Upload Photo
+            <input type="file" id="meal-photo-input" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Barcode result display -->
+        <div id="barcode-result" class="text-sm text-gray-500 mb-3 hidden">
+          Barcode scanned: <span id="barcode-value" class="font-mono font-medium text-gray-700"></span>
+        </div>
+
+        <!-- Hidden file input for barcode scanner file-upload fallback -->
+        <input type="file" id="file-input" accept="image/*" class="hidden" />
+
+        <!-- Food name display after lookup -->
+        <div id="food-lookup-info" class="text-sm text-brand-600 mb-3 hidden">
+          <span id="food-lookup-text"></span>
+        </div>
+
+        <!-- Meal form -->
+        <form id="meal-form" class="space-y-4" novalidate>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Food Name</label>
+            <input id="meal-food-name" type="text" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="e.g. Grilled Chicken Salad" />
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-gray-500 mb-1">Calories</label>
+              <input id="meal-calories" type="number" min="0" required class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm" placeholder="0" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-500 mb-1">Protein (g)</label>
+              <input id="meal-protein" type="number" min="0" step="0.1" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm" placeholder="0" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-500 mb-1">Carbs (g)</label>
+              <input id="meal-carbs" type="number" min="0" step="0.1" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm" placeholder="0" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-500 mb-1">Fat (g)</label>
+              <input id="meal-fat" type="number" min="0" step="0.1" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm" placeholder="0" />
+            </div>
+          </div>
+          <div id="meal-msg" class="text-sm hidden"></div>
+          <button type="submit" id="btn-log-meal" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 rounded-lg transition">
+            Log Meal
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ─── Tab: 30-Day Chart ─── -->
+    <div id="tab-history" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h3 class="text-lg font-bold text-gray-900">30-Day Calorie Tracker</h3>
+            <p class="text-sm text-gray-500 mt-0.5">Daily intake vs. target budget</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-brand-500"></span> Consumed</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-accent-400 opacity-60"></span> Target</span>
+          </div>
+        </div>
+        <div class="relative" style="height:380px;">
+          <canvas id="historyChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Tab: Profile Controls ─── -->
+    <div id="tab-profile" class="tab-panel hidden">
+      <div class="max-w-2xl mx-auto space-y-6">
+
+        <!-- API Key Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-1">API Configuration</h3>
+          <p class="text-sm text-gray-500 mb-4">Save your Google AI API key for AI-powered nutrition insights.</p>
+          <form id="apikey-form" class="flex gap-3">
+            <input id="apikey-input" type="password" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition text-sm" placeholder="AIza... your Google AI key" />
+            <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg transition whitespace-nowrap">Save Key</button>
+          </form>
+          <div id="apikey-msg" class="text-sm mt-2 hidden"></div>
+        </div>
+
+        <!-- Profile Info Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <h3 class="text-lg font-bold text-gray-900 mb-4">Account Details</h3>
+          <dl class="space-y-3 text-sm">
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+              <dt class="text-gray-500">Email</dt>
+              <dd id="profile-email" class="font-medium text-gray-900">--</dd>
+            </div>
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+              <dt class="text-gray-500">Age</dt>
+              <dd id="profile-age" class="font-medium text-gray-900">--</dd>
+            </div>
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+              <dt class="text-gray-500">Gender</dt>
+              <dd id="profile-gender" class="font-medium text-gray-900">--</dd>
+            </div>
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+              <dt class="text-gray-500">Height</dt>
+              <dd id="profile-height" class="font-medium text-gray-900">--</dd>
+            </div>
+            <div class="flex justify-between border-b border-gray-100 pb-2">
+              <dt class="text-gray-500">Weight</dt>
+              <dd id="profile-weight" class="font-medium text-gray-900">--</dd>
+            </div>
+            <div class="flex justify-between pb-2">
+              <dt class="text-gray-500">Activity Level</dt>
+              <dd id="profile-activity" class="font-medium text-gray-900">--</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="bg-white rounded-2xl shadow-sm border border-red-200 p-6">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div class="flex-1">
+              <h3 class="text-lg font-bold text-red-700">Delete Account</h3>
+              <p class="text-sm text-gray-500 mt-1">This action is permanent and cannot be undone. All your data will be erased.</p>
+              <button id="btn-delete-account" class="mt-4 px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition">Delete My Account</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ SCRIPTS ═══════════════════ -->
+  <script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+fastapi
+sqlalchemy
+pydantic[email]
+python-multipart
+python-jose[cryptography]
+python-dotenv
+google-genai
+bcrypt
+httpx

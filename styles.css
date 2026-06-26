@@ -1,0 +1,130 @@
+/* ──────────────────────────────────────────────
+   Barcode Scanner – Dashboard Styles
+   ────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f2f4f7;
+  color: #1a1a2e;
+}
+
+.dashboard {
+  max-width: 640px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.dashboard h1 {
+  font-size: 1.5rem;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+/* ── Tiles ── */
+.scanner-tile,
+.upload-tile {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.upload-tile h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.4rem;
+}
+
+.upload-tile p {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  color: #666;
+}
+
+/* ── Status badge ── */
+.status-badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.25em 0.6em;
+  border-radius: 4px;
+  margin-bottom: 0.75rem;
+}
+
+.status-badge.idle       { background: #e9ecef; color: #495057; }
+.status-badge.pending    { background: #fff3cd; color: #856404; }
+.status-badge.active     { background: #d1e7dd; color: #0f5132; }
+.status-badge.success    { background: #cfe2ff; color: #084298; }
+.status-badge.error      { background: #f8d7da; color: #842029; }
+
+/* ── Scanner area ── */
+.scanner-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.btn {
+  flex: 1;
+  padding: 0.65rem 1rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary   { background: #4361ee; color: #fff; }
+.btn-danger    { background: #e63946; color: #fff; }
+
+.btn-primary:hover:not(:disabled) { background: #3a56d4; }
+.btn-danger:hover:not(:disabled)  { background: #d32f3c; }
+
+/* ── Result field ── */
+.result-field {
+  display: block;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 0.85rem;
+  word-break: break-all;
+  min-height: 2.4em;
+}
+
+/* ── File input ── */
+.file-input {
+  display: block;
+  width: 100%;
+  font-size: 0.88rem;
+  padding: 0.5rem;
+}
+
+/* ── html5-qrcode overrides ── */
+#reader video {
+  border-radius: 8px;
+}
+
+#reader__scan_region {
+  min-height: 280px;
+}
+
+#reader__dashboard {
+  display: none;       /* hide library default footer */
+}

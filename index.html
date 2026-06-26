@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barcode Scanner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <h1>Barcode Scanner</h1>
+
+    <!-- Camera Dashboard Tile -->
+    <section class="scanner-tile">
+      <div id="scanner-status" class="status-badge idle">Standby</div>
+      <div id="reader"></div>
+      <div class="scanner-actions">
+        <button id="btn-start" class="btn btn-primary">Start Scanner</button>
+        <button id="btn-stop" class="btn btn-danger" disabled>Stop Scanner</button>
+      </div>
+      <output id="result" class="result-field" aria-live="polite"></output>
+    </section>
+
+    <!-- Fallback File Upload -->
+    <section class="upload-tile">
+      <h2>Upload Barcode Image</h2>
+      <p>Camera unavailable? Upload a photo instead.</p>
+      <input type="file" id="file-input" accept="image/*" class="file-input" />
+      <output id="file-result" class="result-field" aria-live="polite"></output>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="barcode-scanner.js"></script>
+</body>
+</html>
