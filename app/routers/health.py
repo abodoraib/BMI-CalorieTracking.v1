@@ -19,6 +19,7 @@ from app.routers.schemas import (
     FoodLogDaySummary,
     FoodLookupResponse,
 )
+from app.schemas import UserUpdate, UserProfileResponse
 
 router = APIRouter(prefix="/api", tags=["Health & Food"])
 
@@ -60,14 +61,20 @@ def get_dashboard_summary(
         )
         calorie_target = {"daily_target": target}
 
-    # -- Calories consumed today --------------------------------------
+    # -- Today's calories, macros, and log count -------------------------
     start_of_day = datetime.now(timezone.utc).replace(
         hour=0, minute=0, second=0, microsecond=0
     )
     end_of_day = start_of_day + timedelta(days=1)
 
     result = (
-        db.query(func.sum(FoodLog.calories))
+        db.query(
+            func.sum(FoodLog.calories),
+            func.sum(FoodLog.protein),
+            func.sum(FoodLog.carbs),
+            func.sum(FoodLog.fat),
+            func.count(FoodLog.id),
+        )
         .filter(
             FoodLog.user_id == current_user.id,
             FoodLog.timestamp >= start_of_day,
@@ -76,16 +83,68 @@ def get_dashboard_summary(
         .first()
     )
     calories_consumed = result[0] if result[0] is not None else 0.0
+    protein = result[1] if result[1] is not None else 0.0
+    carbs = result[2] if result[2] is not None else 0.0
+    fat = result[3] if result[3] is not None else 0.0
+    logs_today = result[4] if result[4] is not None else 0
 
     return DashboardSummaryResponse(
         bmi=bmi_data,
         daily_calorie_target=calorie_target,
         calories_consumed_today=calories_consumed,
+        protein_today=protein,
+        carbs_today=carbs,
+        fat_today=fat,
+        logs_today=logs_today,
     )
 
 
 # ======================================================================
-# 2. POST /api/food/log
+# 2. GET /api/profile
+# ======================================================================
+
+@router.get(
+    "/profile",
+    response_model=UserProfileResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_profile(
+    current_user: User = Depends(get_current_user),
+):
+    """Return the authenticated user's profile details."""
+    return current_user
+
+
+# ======================================================================
+# 3. PUT /api/profile
+# ======================================================================
+
+@router.put(
+    "/profile",
+    response_model=UserProfileResponse,
+    status_code=status.HTTP_200_OK,
+)
+def update_profile(
+    body: UserUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_session),
+):
+    """Update profile fields (age, gender, activity level, height, weight, mobile)."""
+    updates = body.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fields provided to update.",
+        )
+    for field, value in updates.items():
+        setattr(current_user, field, value)
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+# ======================================================================
+# 4. POST /api/food/log
 # ======================================================================
 
 @router.post(
@@ -121,7 +180,7 @@ def create_food_log(
 
 
 # ======================================================================
-# 3. GET /api/food/history
+# 5. GET /api/food/history
 # ======================================================================
 
 @router.get(
@@ -179,7 +238,7 @@ def get_food_history(
 
 
 # ======================================================================
-# 4. GET /api/food/barcode/{barcode_id}
+# 6. GET /api/food/barcode/{barcode_id}
 # ======================================================================
 
 _OPEN_FOOD_FACTS_URL = "https://world.openfoodfacts.net/api/v2/product/{barcode_id}"

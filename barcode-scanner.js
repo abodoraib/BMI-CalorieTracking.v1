@@ -8,7 +8,7 @@
   "use strict";
 
   /* ─── Configuration ─── */
-  const CONFIG = Object.freeze({
+  const CONFIG = {
     readerId: "reader",
     btnStart: "btn-start",
     btnStop: "btn-stop",
@@ -27,7 +27,7 @@
       Html5QrcodeSupportedFormats.DATA_MATRIX,
       Html5QrcodeSupportedFormats.AZTEC,
     ],
-  });
+  };
 
   /* ─── DOM refs (lazy) ─── */
   let readerEl = null;
@@ -95,7 +95,7 @@
         fps: CONFIG.fps,
         qrbox: { width: 280, height: 280 },
         aspectRatio: 1 / 1,
-        formatsToProcess: CONFIG.formatsToScan,
+        formatsToScan: CONFIG.formatsToScan,
       };
 
       setStatus("Requesting camera…", "pending");
@@ -150,8 +150,12 @@
       qrcode
         .scanFileV2(source, false)
         .then(function (result) {
-          var text = result[0].text;
-          showResult(CONFIG.fileInput + "-result" || "file-result", text);
+          var text = result && result.length ? result[0].text : null;
+          if (!text) {
+            showResult("file-result", "No barcode found in the image.");
+            return;
+          }
+          showResult("file-result", "Scanned: " + text);
           if (typeof success === "function") success(text);
         })
         .catch(function (err) {

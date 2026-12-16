@@ -94,6 +94,7 @@
     setActiveTab("metrics");
     loadDashboardData();
     loadHistoryChart();
+    loadProfile();
   }
 
   // ── Tab Navigation ────────────────────────────────────────
@@ -191,12 +192,18 @@
   });
 
   // ── Logout ────────────────────────────────────────────────
-  document.getElementById("btn-logout").addEventListener("click", () => {
+  /**
+   * Clear the session and return to the auth screen (explicit logout
+   * or an expired / invalid token from the API).
+   */
+  function logoutToAuth() {
     clearToken();
     if (calorieRingChart) { calorieRingChart.destroy(); calorieRingChart = null; }
     if (historyChart) { historyChart.destroy(); historyChart = null; }
     showAuth();
-  });
+  }
+
+  document.getElementById("btn-logout").addEventListener("click", logoutToAuth);
 
   // ══════════════════════════════════════════════════════════
   //  DASHBOARD DATA LOADING
@@ -210,6 +217,10 @@
       const res = await fetch(`${API_BASE}/api/dashboard/summary`, {
         headers: authHeaders(),
       });
+      if (res.status === 401) {
+        logoutToAuth();
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       renderMetrics(data);
@@ -228,11 +239,17 @@
     if (data.bmi) {
       bmiValueEl.textContent = data.bmi.bmi_score.toFixed(1);
       bmiClassEl.textContent = data.bmi.bmi_class;
+      const bmiColorMap = {
+        "Severely Underweight": "text-blue-500",
+        "Underweight": "text-blue-500",
+        "Normal": "text-green-500",
+        "Overweight": "text-yellow-500",
+        "Obese Class I": "text-orange-500",
+        "Obese Class II": "text-red-500",
+        "Obese Class III": "text-red-600",
+      };
       bmiClassEl.className = `text-lg font-medium mb-2 ${
-        data.bmi.bmi_class === "Underweight" ? "text-blue-500" :
-        data.bmi.bmi_class === "Normal weight" ? "text-green-500" :
-        data.bmi.bmi_class === "Overweight" ? "text-yellow-500" :
-        "text-red-500"
+        bmiColorMap[data.bmi.bmi_class] || "text-gray-500"
       }`;
     } else {
       bmiValueEl.textContent = "--";
@@ -262,14 +279,11 @@
     // ── Ring Chart ─────────────────────────────────────────
     renderCalorieRing(eaten, budget);
 
-    // ── Quick Stats (placeholder — would need separate API) ──
-    document.getElementById("stat-protein").textContent = "--g";
-    document.getElementById("stat-carbs").textContent = "--g";
-    document.getElementById("stat-fat").textContent = "--g";
-    document.getElementById("stat-logs").textContent = "0";
-
-    // ── Profile Info ───────────────────────────────────────
-    renderProfile(data);
+    // ── Quick Stats (today's macros from the dashboard summary) ──
+    document.getElementById("stat-protein").textContent = `${(data.protein_today || 0).toFixed(0)}g`;
+    document.getElementById("stat-carbs").textContent = `${(data.carbs_today || 0).toFixed(0)}g`;
+    document.getElementById("stat-fat").textContent = `${(data.fat_today || 0).toFixed(0)}g`;
+    document.getElementById("stat-logs").textContent = String(data.logs_today || 0);
   }
 
   /**
@@ -314,31 +328,33 @@
   }
 
   /**
-   * Render user profile details on the Profile tab.
+   * Fetch the authenticated user's profile and render it on the Profile tab.
    */
-  function renderProfile(data) {
-    const user = {
-      email: navEmail.textContent,
-      age: "--",
-      gender: "--",
-      height: "--",
-      weight: "--",
-      activity: "--",
-    };
-    // Populate from dashboard data if available, or from stored profile
-    const profile = JSON.parse(localStorage.getItem("user_profile") || "{}");
-    if (profile.age) user.age = profile.age;
-    if (profile.gender) user.gender = profile.gender.charAt(0).toUpperCase() + profile.gender.slice(1);
-    if (profile.height) user.height = `${profile.height} cm`;
-    if (profile.weight) user.weight = `${profile.weight} kg`;
-    if (profile.activity) user.activity = profile.activity;
+  async function loadProfile() {
+    try {
+      const res = await fetch(`${API_BASE}/api/profile`, { headers: authHeaders() });
+      if (res.status === 401) {
+        logoutToAuth();
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const p = await res.json();
 
-    document.getElementById("profile-email").textContent = user.email;
-    document.getElementById("profile-age").textContent = user.age;
-    document.getElementById("profile-gender").textContent = user.gender;
-    document.getElementById("profile-height").textContent = user.height;
-    document.getElementById("profile-weight").textContent = user.weight;
-    document.getElementById("profile-activity").textContent = user.activity;
+      navEmail.textContent = p.email || "";
+      const set = (id, value) => {
+        document.getElementById(id).textContent = value;
+      };
+      set("profile-email", p.email || "--");
+      set("profile-age", p.age != null ? String(p.age) : "--");
+      set("profile-gender", p.gender ? p.gender.charAt(0).toUpperCase() + p.gender.slice(1) : "--");
+      set("profile-height", p.height != null ? `${p.height} cm` : "--");
+      set("profile-weight", p.weight != null ? `${p.weight} kg` : "--");
+      set("profile-activity", p.activity_level
+        ? p.activity_level.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+        : "--");
+    } catch (err) {
+      console.error("Failed to load profile:", err);
+    }
   }
 
   // ══════════════════════════════════════════════════════════
@@ -350,12 +366,27 @@
    */
   async function loadHistoryChart() {
     try {
-      const res = await fetch(`${API_BASE}/api/food/history`, {
-        headers: authHeaders(),
-      });
+      const headers = authHeaders();
+      const [res, summaryRes] = await Promise.all([
+        fetch(`${API_BASE}/api/food/history`, { headers }),
+        fetch(`${API_BASE}/api/dashboard/summary`, { headers }),
+      ]);
+      if (res.status === 401) {
+        logoutToAuth();
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      renderHistoryChart(data.history);
+
+      // Use the user's real daily calorie target for the target line.
+      let dailyBudget = 2000;
+      if (summaryRes.ok) {
+        const summary = await summaryRes.json();
+        if (summary.daily_calorie_target && summary.daily_calorie_target.daily_target > 0) {
+          dailyBudget = summary.daily_calorie_target.daily_target;
+        }
+      }
+      renderHistoryChart(data.history, dailyBudget);
     } catch (err) {
       console.error("Failed to load food history:", err);
       renderDummyHistoryChart();
@@ -365,7 +396,7 @@
   /**
    * Render the 30-day Chart.js chart with real or dummy data.
    */
-  function renderHistoryChart(history) {
+  function renderHistoryChart(history, dailyBudget) {
     const ctx = document.getElementById("historyChart");
     if (!ctx) return;
 
@@ -393,7 +424,7 @@
     });
 
     const consumed = allDates.map((d) => calorieMap[d] || 0);
-    const budget = allDates.map(() => maxBudget > 0 ? Math.ceil(maxBudget / 0.8) : 2000);
+    const budget = allDates.map(() => dailyBudget || 2000);
 
     historyChart = new Chart(ctx, {
       type: "bar",
@@ -888,16 +919,37 @@
     });
   }
 
-  // Barcode scanner button — start live scanning
+  // ── Barcode Scanner Modal ──────────────────────────────────────
+  const scannerModal = document.getElementById("scanner-modal");
+
+  function openScannerModal() {
+    if (typeof BarcodeScanner === "undefined" || !BarcodeScanner) {
+      showMealMsg("Barcode scanner module not loaded. Check that barcode-scanner.js is included.");
+      return;
+    }
+    scannerModal.classList.remove("hidden");
+    console.log("[Meal Barcode] Starting camera scan...");
+    BarcodeScanner.start();
+  }
+
+  function closeScannerModal() {
+    if (typeof BarcodeScanner !== "undefined" && BarcodeScanner) {
+      BarcodeScanner.stop();
+    }
+    scannerModal.classList.add("hidden");
+  }
+
+  // Barcode scanner button — open the scanner modal
   if (btnScanBarcode) {
-    btnScanBarcode.addEventListener("click", () => {
-      if (typeof BarcodeScanner !== "undefined" && BarcodeScanner) {
-        console.log("[Meal Barcode] Starting camera scan...");
-        BarcodeScanner.start();
-      } else {
-        console.warn("[Meal Barcode] BarcodeScanner not available. Is barcode-scanner.js loaded?");
-        showMealMsg("Barcode scanner module not loaded. Check that barcode-scanner.js is included.");
-      }
+    btnScanBarcode.addEventListener("click", openScannerModal);
+  }
+
+  if (scannerModal) {
+    const closeBtn = document.getElementById("btn-close-scanner");
+    if (closeBtn) closeBtn.addEventListener("click", closeScannerModal);
+    // Click on the dark backdrop closes the modal too.
+    scannerModal.addEventListener("click", (e) => {
+      if (e.target === scannerModal) closeScannerModal();
     });
   }
 
@@ -936,21 +988,14 @@
   }
 
   // ── Override BarcodeScanner success callback ──────────────────
-  // This ensures when a barcode is decoded, we trigger the lookup.
+  // When a barcode is decoded, close the scanner modal and trigger the
+  // nutrition lookup so the meal form gets autofilled.
   if (window.BarcodeScanner && window.BarcodeScanner.CONFIG) {
     window.BarcodeScanner.CONFIG.onBarcodeSuccess = function (decodedText) {
       console.log("[Meal Barcode] BarcodeScanner callback triggered:", decodedText);
+      closeScannerModal();
       lookupFoodByBarcode(decodedText);
     };
-  } else if (window.BarcodeScanner) {
-    // Fallback: monkey-patch the CONFIG object
-    const scanner = window.BarcodeScanner;
-    if (scanner.CONFIG) {
-      scanner.CONFIG.onBarcodeSuccess = function (decodedText) {
-        console.log("[Meal Barcode] BarcodeScanner callback triggered:", decodedText);
-        lookupFoodByBarcode(decodedText);
-      };
-    }
   }
 
   // ── Initialize ────────────────────────────────────────────

@@ -13,6 +13,12 @@ from app.security import get_current_user
 router = APIRouter(prefix="/api/ai", tags=["AI Image Recognition"])
 
 
+# ── Request schemas ──────────────────────────────────────────────────────────
+
+class ApiKeyRequest(BaseModel):
+    api_key: str
+
+
 # ── PUT /api/ai/api-key — Save Google AI API Key ────────────────────────────
 
 @router.put(
@@ -36,12 +42,6 @@ def save_api_key(
         status_code=status.HTTP_200_OK,
         content={"message": "API key saved successfully."},
     )
-
-
-# ── API Key Management ────────────────────────────────────────────────────────
-
-class ApiKeyRequest(BaseModel):
-    api_key: str
 
 
 # ── Structured Output Schema ─────────────────────────────────────────────────
@@ -92,7 +92,6 @@ MAX_IMAGE_BYTES = 20 * 1024 * 1024  # 20 MB
 )
 async def recognize_food_image(
     file: UploadFile = File(...),
-    session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
     x_google_ai_key: Optional[str] = Header(None, alias="X-Google-AI-Key"),
 ) -> NutrientAnalysis:

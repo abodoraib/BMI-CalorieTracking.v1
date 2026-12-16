@@ -44,9 +44,15 @@ def compute_bmi(weight_kg: float, height_cm: float) -> dict:
 _ACTIVITY_MULTIPLIERS = {
     "sedentary": 1.2,
     "lightly_active": 1.375,
+    "light": 1.375,
+    "light_active": 1.375,
     "moderately_active": 1.55,
+    "moderate": 1.55,
+    "moderate_active": 1.55,
     "very_active": 1.725,
+    "active": 1.725,
     "extra_active": 1.9,
+    "athlete": 1.9,
 }
 
 _DEFAULT_MULTIPLIER = 1.55  # moderately_active

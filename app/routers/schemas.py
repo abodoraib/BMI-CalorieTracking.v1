@@ -6,6 +6,12 @@ from datetime import datetime
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
+    # Optional profile fields collected at sign-up (all may be filled in later).
+    age: Optional[int] = None
+    gender: Optional[str] = None
+    activity_level: Optional[str] = None
+    height: Optional[float] = None
+    weight: Optional[float] = None
 
 
 class LoginRequest(BaseModel):
@@ -40,6 +46,10 @@ class DashboardSummaryResponse(BaseModel):
     bmi: Optional[BmiResult] = None
     daily_calorie_target: Optional[CalorieTargetResult] = None
     calories_consumed_today: float
+    protein_today: float = 0.0
+    carbs_today: float = 0.0
+    fat_today: float = 0.0
+    logs_today: int = 0
 
 
 class FoodLogCreateRequest(BaseModel):

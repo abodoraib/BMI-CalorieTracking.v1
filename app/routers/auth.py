@@ -44,6 +44,11 @@ def register(
         hashed_password=hashed,
         is_verified=False,
         verification_token=verification_token,
+        age=body.age,
+        gender=body.gender,
+        activity_level=body.activity_level,
+        height=body.height,
+        weight=body.weight,
     )
     db.add(user)
     db.commit()

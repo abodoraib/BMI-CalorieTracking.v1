@@ -56,6 +56,22 @@ class UserResponse(UserBase):
         from_attributes = True
 
 
+class UserProfileResponse(BaseModel):
+    """Public profile view returned by GET/PUT /api/profile."""
+
+    id: int
+    email: str
+    age: Optional[int] = None
+    gender: Optional[str] = None
+    activity_level: Optional[str] = None
+    height: Optional[float] = None
+    weight: Optional[float] = None
+    mobile_number: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
 class FoodLogResponse(FoodLogBase):
     id: int
     user_id: int
